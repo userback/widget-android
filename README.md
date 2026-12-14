@@ -65,7 +65,7 @@ Add internet permission and `configChanges` to your `AndroidManifest.xml`:
 
 ### Step 4
 
-Initialize Userback in your `Activity.onCreate()`. Use your app's **Mobile Key** — found in the Userback app under **Workspace Settings → Mobile SDK** — not a general web widget access token (`P-...`):
+Initialize Userback in your Activity, typically in `onCreate()`. Use your app's **Mobile Key** — found in the Userback app under **Workspace Settings → Mobile SDK** — not a general web widget access token (`P-...`):
 
 ```kotlin
 import io.userback.sdk.Userback
@@ -86,6 +86,8 @@ override fun onCreate(savedInstanceState: Bundle?) {
     )
 }
 ```
+
+`Userback.init()` doesn't have to be called in `onCreate()`. You can call it later in the Activity lifecycle, for example once a remote config or feature flag says Userback should be enabled for this user.
 
 ---
 
