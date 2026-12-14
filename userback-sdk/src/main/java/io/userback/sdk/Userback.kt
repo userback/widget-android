@@ -23,6 +23,9 @@ import org.json.JSONObject
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import java.io.ByteArrayOutputStream
 import java.lang.ref.WeakReference
 import java.util.Collections
@@ -133,9 +136,12 @@ object Userback {
         (context as? Activity)?.let { activity ->
             weakActivity = WeakReference(activity)
             (activity as? ComponentActivity)?.let { componentActivity ->
-                registryLauncher = componentActivity.activityResultRegistry.register(
+                // Register without a LifecycleOwner so init() can be called at any point in the
+                // Activity lifecycle (e.g. after a remote config flag resolves), not only before
+                // STARTED. We unregister ourselves on ON_DESTROY and in destroy().
+                registryLauncher?.unregister()
+                val launcher = componentActivity.activityResultRegistry.register(
                     "userback_file_picker",
-                    componentActivity,
                     ActivityResultContracts.StartActivityForResult()
                 ) { result ->
                     val cb = filePathCallback ?: return@register
@@ -146,6 +152,16 @@ object Userback {
                         else null
                     )
                 }
+                registryLauncher = launcher
+                componentActivity.lifecycle.addObserver(object : LifecycleEventObserver {
+                    override fun onStateChanged(source: LifecycleOwner, event: Lifecycle.Event) {
+                        if (event == Lifecycle.Event.ON_DESTROY) {
+                            launcher.unregister()
+                            if (registryLauncher === launcher) registryLauncher = null
+                            source.lifecycle.removeObserver(this)
+                        }
+                    }
+                })
             }
             val webView = makeWebView(activity)
             val lp = FrameLayout.LayoutParams(
@@ -228,6 +244,8 @@ object Userback {
         formOpenTimeoutRunnable?.let { formOpenHandler.removeCallbacks(it) }
         formOpenTimeoutRunnable = null
         stopConfigurationObserver()
+        registryLauncher?.unregister()
+        registryLauncher = null
         Handler(Looper.getMainLooper()).post {
             webViews.forEach { webView ->
                 val parent = webView.parent as? ViewGroup
