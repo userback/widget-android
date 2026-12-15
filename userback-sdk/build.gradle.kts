@@ -51,7 +51,7 @@ afterEvaluate {
                 from(components["release"])
                 groupId = "com.github.userback"
                 artifactId = "widget-android"
-                version = "2.0.3"
+                version = "2.0.4"
             }
         }
     }
